@@ -120,7 +120,8 @@ interface AppState {
   setTheme(theme: Theme): void
   setShortcutsOpen(open: boolean): void
   setBackupsFor(board: string | null): void
-  toast(message: string, options?: { kind?: Toast['kind']; action?: Toast['action'] }): void
+  /** Shows a message at the bottom for a few seconds (`duration` ms: longer for more to read). */
+  toast(message: string, options?: { kind?: Toast['kind']; action?: Toast['action']; duration?: number }): void
   dismissToast(id: number): void
   /** Asks for a name; resolves with it, or null if cancelled. */
   ask(request: Omit<PromptRequest, 'id' | 'resolve'>): Promise<string | null>
@@ -255,10 +256,10 @@ export const useApp = create<AppState>((set, get) => ({
     setTimeout(() => get().flashIds === ids && set({ flashIds: [] }), FLASH_MS)
   },
 
-  toast: (message, { kind = 'info', action } = {}) => {
+  toast: (message, { kind = 'info', action, duration } = {}) => {
     const id = nextToast++
     set({ toasts: [...get().toasts, { id, message, kind, action }] })
-    setTimeout(() => get().dismissToast(id), action ? 6000 : 3500)
+    setTimeout(() => get().dismissToast(id), duration ?? (action ? 6000 : 3500))
   },
 
   dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),

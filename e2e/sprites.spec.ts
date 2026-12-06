@@ -80,7 +80,11 @@ test('sprites go on the board linked to the library: redraws show up, and the bo
 
   // The library gone (moved away, say): the board's copy shows instead.
   await rename(root, `${root} gone`)
-  const fallback = await app.until(async () => ((await picture(app))?.src.startsWith('board://') ? picture(app) : null))
+  // Waiting for the copy to have loaded too: its size is 0 until then.
+  const fallback = await app.until(async () => {
+    const shown = await picture(app)
+    return shown?.src.startsWith('board://') && shown.width === 24 ? shown : null
+  })
   await check('with the library gone, the board shows its own copy', fallback?.src.startsWith('board://') && fallback.width === 24, await picture(app))
 })
 

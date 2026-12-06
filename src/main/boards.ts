@@ -6,6 +6,7 @@
 //
 // Nothing here uses Electron, so the unit tests can run it on a temporary folder.
 
+import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import {
@@ -20,7 +21,7 @@ import {
   type View
 } from '@shared/types'
 import { DEFAULT_STATUSES } from '@shared/statuses'
-import { upgradeItem } from '@shared/upgrade'
+import { repairItems, repairStatuses, repairTags } from '@shared/upgrade'
 import { exists, writeFileAtomic } from './files'
 
 const BOARD_FILE = 'board.json'
@@ -91,37 +92,66 @@ export async function createBoard(root: string, name: string, tabId: string): Pr
   return dir
 }
 
+const isView = (v: unknown): v is View => {
+  const view = v as View | null
+  return typeof view === 'object' && view !== null && [view.x, view.y, view.zoom].every(Number.isFinite) && view.zoom > 0
+}
+
+/** "1 item" or "3 items". */
+const itemCount = (n: number): string => `${n} item${n === 1 ? '' : 's'}`
+
 /**
- * Reads a board. Normally a tab file that's missing or unreadable is an empty tab; with `strict`
- * (re-reading after a change from outside) it's an error instead, as the file may be half-written.
+ * Reads a board. Normally a tab file that's missing is an empty tab; with `strict` (re-reading
+ * after a change from outside) it's an error instead, as the file may be half-written.
+ *
+ * Every item is checked as it's read (see shared/upgrade.ts), so a slip in a file (say, from an
+ * assistant) can't break the board. What had to be fixed is listed in `repairs`, for the person.
  */
 export async function openBoard(dir: string, { strict = false } = {}): Promise<OpenedBoard> {
   const file = path.join(dir, BOARD_FILE)
   const board = await readJson<BoardFile>(file)
   checkFormat(board.format, file)
+  if (!Array.isArray(board.tabs)) throw new Error('board.json has no list of tabs')
   const tabs: Tab[] = []
   const views: Record<string, View> = {}
-  for (const { id, name } of board.tabs) {
+  const repairs: string[] = []
+  const seen = new Set<string>()
+  for (const [k, entry] of board.tabs.entries()) {
+    const id = (entry as Partial<Tab> | null)?.id
+    if (typeof id !== 'string' || !id || tabs.some((t) => t.id === id)) {
+      repairs.push(`a tab listed in board.json without an id of its own was left out`)
+      continue
+    }
+    const named = entry.name
+    const name = typeof named === 'string' && named.trim() ? named : `Tab ${k + 1}`
     let items: TabFile['items'] = []
     try {
       const tab = await readJson<TabFile>(tabPath(dir, id))
       checkFormat(tab.format, tabPath(dir, id))
-      items = (tab.items ?? []).map(upgradeItem)
-      if (tab.view) views[id] = tab.view
+      const checked = repairItems(tab.items, randomUUID, seen)
+      items = checked.items
+      if (checked.fixed) repairs.push(`“${name}”: ${itemCount(checked.fixed)} had something missing, which was filled in`)
+      if (checked.dropped) repairs.push(`“${name}”: ${itemCount(checked.dropped)} couldn’t be understood and ${checked.dropped === 1 ? 'was' : 'were'} left out`)
+      if (isView(tab.view)) views[id] = tab.view
     } catch (err) {
-      // A tab file that's missing (e.g. never saved) is an empty tab; a newer one stops the open.
+      // A newer file stops the open. A missing one (e.g. never saved) is an empty tab, as is one
+      // that can't be read (it's left as it is, and the person is told).
       if (strict) throw new Error(`tabs/${id}.json couldn’t be read`)
       if (err instanceof Error && err.message.includes('newer version')) throw err
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') repairs.push(`“${name}”: its file couldn’t be read, so the tab is empty for now`)
     }
     tabs.push({ id, name, items })
   }
+  if (!tabs.length) throw new Error('board.json has no tabs PlanMe can read')
+  const tags = repairTags(board.tags)
+  const groups = Array.isArray(board.groups) ? board.groups.filter((g) => typeof g?.id === 'string' && Array.isArray(g.copies)) : []
   const doc = {
     tabs,
-    statuses: board.statuses ?? DEFAULT_STATUSES,
-    ...(board.tags?.length ? { tags: board.tags } : {}),
-    ...(board.groups?.length ? { groups: board.groups } : {})
+    statuses: repairStatuses(board.statuses) ?? DEFAULT_STATUSES,
+    ...(tags.length ? { tags } : {}),
+    ...(groups.length ? { groups } : {})
   }
-  return { name: path.basename(dir), path: dir, doc, views }
+  return { name: path.basename(dir), path: dir, doc, views, ...(repairs.length ? { repairs } : {}) }
 }
 
 /**

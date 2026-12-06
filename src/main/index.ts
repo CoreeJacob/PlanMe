@@ -266,27 +266,39 @@ function registerIpc(): void {
   }
 
   handle('app:startup', async (): Promise<Startup> => {
-    const { lastBoard } = await settings.get()
+    const { lastBoard, opening } = await settings.get()
     const root = await boardsRoot()
     await adoptRoot(root)
+    // The last board never got as far as being drawn (PlanMe was stuck, or quit while it was), or
+    // couldn't be: start on the Boards screen rather than straight back into the same trouble.
+    if (lastBoard && opening === lastBoard) {
+      await updateSettings({ lastBoard: null, opening: null })
+      return { root, board: null, theme: (await settings.get()).theme ?? 'system', trouble: path.basename(lastBoard) }
+    }
     let board = null
     if (lastBoard && (await isBoard(lastBoard))) {
       // A damaged or too-new board shouldn't stop the app starting: show the Boards screen instead.
       board = await openBoard(lastBoard).catch((err) => (console.error(err), null))
+      if (board) await updateSettings({ opening: lastBoard })
     }
     return { root, board, theme: (await settings.get()).theme ?? 'system' }
   })
   handle('boards:list', async () => listBoards(await boardsRoot()))
   handle('boards:create', async (name: string) => {
     const dir = await createBoard(await boardsRoot(), name, randomUUID())
-    await updateSettings({ lastBoard: dir })
+    await updateSettings({ lastBoard: dir, opening: dir })
     return openBoard(dir)
   })
   handle('boards:open', async (dir: string) => {
     const board = await openBoard(dir)
-    await updateSettings({ lastBoard: dir })
+    await updateSettings({ lastBoard: dir, opening: dir })
     return board
   })
+  // Until a board's tab has been drawn, PlanMe won't reopen it by itself (see app:startup).
+  handle('board:shown', async () => {
+    if ((await settings.get()).opening) await updateSettings({ opening: null })
+  })
+  handle('board:trouble', (dir: string) => updateSettings({ opening: dir }))
   handle('boards:rename', async (dir: string, name: string) => {
     const renamed = await renameBoard(dir, name)
     await renameBackups(dir, renamed).catch((err) => console.error('Could not rename backups', err))

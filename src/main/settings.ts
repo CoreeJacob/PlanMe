@@ -13,6 +13,11 @@ export interface Settings {
   theme?: Theme
   /** Where the SpriteBuilder library is. */
   spriteRoot?: string
+  /**
+   * The board being opened, until its tab has been drawn (or one that couldn't be). If it's still
+   * here at the next start, the board isn't reopened: it may be what went wrong.
+   */
+  opening?: string | null
 }
 
 export class SettingsStore {

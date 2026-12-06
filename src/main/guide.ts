@@ -23,6 +23,9 @@ This guide is written by PlanMe and kept up to date; don't edit it.
 - **Ids** are any strings, unique within the board (random UUIDs are best). Never reuse or change an
   existing item's id: links, arrows and undo depend on them.
 - Keep the JSON valid, and keep fields you don't understand as they were.
+- **Give every item all the fields this guide lists for its kind**, unless a field is marked optional.
+  Even a picture or a section needs \`text\` (use \`""\` for none). If something is missing, PlanMe fills
+  in the usual value as it opens the board and tells the person their files needed fixing.
 - Change what you mean to change and leave the rest alone (including each tab's \`view\`).
 - Folder names starting with "." (like this one) aren't boards.
 
@@ -83,7 +86,7 @@ The point 0,0 is in the middle of a new tab's screen, and a laptop screen shows 
 |---|---|
 | \`id\`, \`type\` | \`type\` is one of note, text, box, section, todo, image |
 | \`x\`, \`y\`, \`w\`, \`h\` | position and size (at least 20 wide and high) |
-| \`text\` | the words, as simple HTML: only \`<b>\`, \`<i>\`, \`<u>\`, \`<div>\` (a line) and \`<br>\`; escape \`<\`, \`>\` and \`&\` |
+| \`text\` | the words, as simple HTML: only \`<b>\`, \`<i>\`, \`<u>\`, \`<div>\` (a line) and \`<br>\`; escape \`<\`, \`>\` and \`&\`. Always there: \`""\` for none (a picture usually has none) |
 | \`status\` | optional: the id of one of the board's statuses |
 | \`statusAt\` | optional: when the status was set, in milliseconds since 1970 |
 | \`link\` | optional: \`{ "type": "tab", "tab": "<tab id>" }\`, \`{ "type": "item", "item": "<item id on any tab>" }\` or \`{ "type": "web", "url": "https://…" }\` |
@@ -108,7 +111,9 @@ The point 0,0 is in the middle of a new tab's screen, and a laptop screen shows 
   some, done with all),
   \`false\` keeps the \`status\` you give it. \`h\` follows the lines (PlanMe sets it).
 - **image** (a picture): \`src\`: its path inside the board's folder, always starting \`images/\`
-  (copy the picture file in there first); \`name\`: its file name. Keep \`w\`/\`h\` in the picture's proportions.
+  (copy the picture file in there first); \`name\`: its file name; \`text\`: \`""\` (or words shown with it).
+  Keep \`w\`/\`h\` in the picture's proportions, e.g.
+  \`{ "id": "…", "type": "image", "text": "", "x": 0, "y": 0, "w": 300, "h": 100, "src": "images/logo.png", "name": "logo.png" }\`.
   A **sprite** from the person's SpriteBuilder library is an image with \`"sprite": { "path": "Characters/hero.png" }\`
   (its path inside that library); PlanMe shows it live from there, and \`src\` is \`sprites/<the same path>\`, the
   board's own copy (PlanMe makes it). Never change the SpriteBuilder library itself.

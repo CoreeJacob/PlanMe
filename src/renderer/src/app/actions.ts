@@ -14,9 +14,17 @@ export async function refreshBoards(): Promise<void> {
   if (boards) useApp.setState({ boards })
 }
 
-function show(board: OpenedBoard): void {
+/** Opens a board on screen, saying if anything in its files had to be fixed to do it. */
+export function show(board: OpenedBoard): void {
   useBoard.getState().load(board)
   useApp.getState().setScreen('board')
+  tellRepairs(board.repairs, 'Some things in this board’s files needed fixing to open it')
+}
+
+/** Says what had to be fixed in a board's files (a slip, say, by an assistant that wrote them). */
+export function tellRepairs(repairs: string[] | undefined, heading: string): void {
+  if (!repairs?.length) return
+  useApp.getState().toast(`${heading}: ${repairs.join('; ')}.`, { duration: 15000 })
 }
 
 export async function openBoard(path: string): Promise<void> {

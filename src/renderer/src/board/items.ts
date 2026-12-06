@@ -14,11 +14,11 @@ import type {
   Rect,
   SectionItem,
   Shape,
-  ShapeType,
   TextItem,
   TodoEntry,
   TodoItem
 } from '@shared/types'
+import { DEFAULT_FONT_SIZE, DEFAULT_SIZE, MIN_SIZE, type BlankType } from '@shared/types'
 import { centre, sideFacing, type Point } from '@/lib/geometry'
 import { without } from '@/lib/objects'
 
@@ -133,18 +133,7 @@ export function copiesOf(
 
 // ---------- shapes and sizes ----------
 
-/** The kinds of item that start empty (an image always starts with its picture). */
-export type BlankType = Exclude<ShapeType, 'image'>
-
-export const DEFAULT_SIZE: Record<BlankType, { w: number; h: number }> = {
-  note: { w: 200, h: 200 },
-  text: { w: 240, h: 30 },
-  box: { w: 200, h: 120 },
-  section: { w: 600, h: 400 },
-  todo: { w: 260, h: 120 }
-}
-export const MIN_SIZE = 20
-export const DEFAULT_FONT_SIZE = 20
+export { DEFAULT_FONT_SIZE, DEFAULT_SIZE, MIN_SIZE, type BlankType }
 
 /** A new, empty item filling `rect`. A box gets the outline `shape`. */
 export function newItem(type: BlankType, id: string, rect: Rect, shape: BoxShape = 'rect'): Shape {

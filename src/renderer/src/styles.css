@@ -96,11 +96,54 @@ button {
 }
 
 .app {
+  position: relative;
   height: 100%;
 }
 
 .loading {
   height: 100%;
+}
+
+/* What shows instead of something that couldn't be drawn (app/SafeArea.tsx). */
+.safe-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--text);
+  text-align: center;
+}
+.safe-area.big {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+}
+.safe-area-title {
+  font-weight: 600;
+}
+.safe-area.big .safe-area-title {
+  font-size: 18px;
+}
+.safe-area-text {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+}
+.safe-area-detail {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.safe-area-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 /* The window has no title bar; these strips can be dragged to move it. */
@@ -685,6 +728,7 @@ button {
 }
 .toast {
   display: flex;
+  max-width: min(640px, calc(100vw - 48px));
   align-items: center;
   gap: 12px;
   padding: 8px 8px 8px 14px;

@@ -10,12 +10,14 @@ import { flushSave, lastSaved, onChangedOutside } from '@/board/saver'
 import { useBoard } from '@/board/store'
 import { goToItem } from '@/canvas/actions'
 import { count } from '@/lib/format'
+import { tellRepairs } from './actions'
 import { useApp } from './store'
 
 /** A change came in while busy; bring it in once not. */
 let waiting = false
 /** The last "couldn't read" message, so a broken file isn't reported on every change. */
 let lastProblem = ''
+let lastRepairs = ''
 
 const busy = (): boolean => {
   const { gesture, editingId } = useBoard.getState()
@@ -62,6 +64,10 @@ async function bringIn(): Promise<void> {
     waiting = true
     return
   }
+  // Said once, not again each time the same files are read.
+  const repairs = fresh.repairs?.join()
+  if (repairs && repairs !== lastRepairs) tellRepairs(fresh.repairs, 'Some things in a change made outside PlanMe needed fixing')
+  lastRepairs = repairs ?? ''
   const change = mergeOutside(lastSaved() ?? board.doc, board.doc, tidyGroups(fresh.doc))
   // Changes made in the app may have been held back from saving until now. (Not waited for:
   // this can run inside a save.)

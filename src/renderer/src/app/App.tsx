@@ -5,13 +5,14 @@ import { useBoard } from '@/board/store'
 import { bringSelectedToFront, duplicateSelected, finishEditing, groupSelected, linkSelected, selectAll, sendSelectedToBack, toggleLockOnSelected, ungroupSelected } from '@/canvas/actions'
 import { zoomReset, zoomStep, zoomToFit, zoomToSelection } from '@/canvas/current'
 import { isTyping } from '@/lib/dom'
-import { cycleTab, goToBoards, newBoard, newTab } from './actions'
+import { cycleTab, goToBoards, newBoard, newTab, show } from './actions'
 import { BoardScreen } from './BoardScreen'
 import { BoardsScreen } from './BoardsScreen'
 import { BackupsDialog } from './BackupsDialog'
 import { LinkPicker } from './LinkPicker'
 import { ShortcutsSheet } from './ShortcutsSheet'
 import { PromptDialog, Toasts } from './Overlays'
+import { SafeArea } from './SafeArea'
 import { toolForKey } from './SidePanel'
 import { StatusEditor } from './StatusEditor'
 import { TagEditor } from './TagEditor'
@@ -79,10 +80,13 @@ export function App() {
 
   // Start on the board that was open last time, or on the Boards screen.
   useEffect(() => {
-    void window.api.getStartup().then(({ root, board, theme }) => {
+    void window.api.getStartup().then(({ root, board, theme, trouble }) => {
       useApp.setState({ root, theme })
-      if (board) useBoard.getState().load(board)
-      useApp.getState().setScreen(board ? 'board' : 'boards')
+      if (board) show(board)
+      else useApp.getState().setScreen('boards')
+      if (trouble) {
+        useApp.getState().toast(`“${trouble}” didn’t open properly last time, so PlanMe started here instead. You can still open it from this list.`, { duration: 15000 })
+      }
     })
     return startSaving((message) => useApp.getState().toast(message, { kind: 'error' }))
   }, [])
@@ -143,9 +147,12 @@ export function App() {
 
   return (
     <div className="app">
-      {screen === 'loading' && <div className="loading" />}
-      {screen === 'boards' && <BoardsScreen />}
-      {screen === 'board' && <BoardScreen />}
+      {/* The last safety net: whatever happens, never a blank window with no way out. */}
+      <SafeArea what="this window" big resetKey={screen} actions={screen === 'board' ? [{ label: 'Back to Boards', run: () => void goToBoards() }] : []}>
+        {screen === 'loading' && <div className="loading" />}
+        {screen === 'boards' && <BoardsScreen />}
+        {screen === 'board' && <BoardScreen />}
+      </SafeArea>
       <PromptDialog />
       <StatusEditor />
       <TagEditor />

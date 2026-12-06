@@ -9,6 +9,7 @@ import { Icon } from './Icon'
 import { DetailsPane } from './DetailsPane'
 import { FindBox } from './Search'
 import { MapView } from './MapView'
+import { SafeArea } from './SafeArea'
 import { SidePanel } from './SidePanel'
 import { useImageLibrary } from './imageLibrary'
 import { useOutsideChanges } from './outside'
@@ -33,6 +34,10 @@ export function BoardScreen() {
   // Changes made to the board's files outside PlanMe (say, by an assistant) show up as they happen.
   useOutsideChanges()
   const setPanelOpen = useApp((s) => s.setPanelOpen)
+  const tabName = useBoard((s) => s.doc.tabs.find((t) => t.id === s.tabId)?.name ?? 'this tab')
+  const mapOpen = useApp((s) => s.mapOpen)
+  const detailsOpen = useApp((s) => s.detailsOpen)
+  const backToBoards = { label: 'Back to Boards', run: () => void goToBoards() }
 
   return (
     <div className={`board-screen ${panelOpen ? '' : 'panel-closed'}`}>
@@ -64,18 +69,38 @@ export function BoardScreen() {
         </div>
       </header>
       <div className="board-body">
-        {panelOpen && <SidePanel />}
+        {panelOpen && (
+          <SafeArea what="The side panel" className="side-panel" resetKey={tabId}>
+            <SidePanel />
+          </SafeArea>
+        )}
         <div className="canvas-area">
-          {/* A fresh canvas per tab, so nothing from one tab's drag carries over to another. */}
-          <Canvas key={tabId} />
+          {/* If the tab can't be drawn, say so (and remember, so PlanMe doesn't reopen this board
+              into the same trouble next time); the rest of the window keeps working. */}
+          <SafeArea what={`“${tabName}”`} big resetKey={tabId} actions={[backToBoards]} onTrouble={() => path && void window.api.boardTrouble(path)}>
+            {/* A fresh canvas per tab, so nothing from one tab's drag carries over to another. */}
+            <Canvas key={tabId} />
+            <Shown />
+          </SafeArea>
           <BackChip />
           {findOpen && !panelOpen && <FindBox />}
-          <MapView />
+          <SafeArea what="the Map" big resetKey={mapOpen} actions={[{ label: 'Close the Map', run: () => useApp.getState().setMapOpen(false) }]}>
+            <MapView />
+          </SafeArea>
         </div>
-        <DetailsPane />
+        <SafeArea what="The details pane" className="details-pane" resetKey={`${tabId} ${detailsOpen}`}>
+          <DetailsPane />
+        </SafeArea>
       </div>
     </div>
   )
+}
+
+/** Tells PlanMe the tab was drawn, so it's safe to reopen this board next time. */
+function Shown() {
+  const tabId = useBoard((s) => s.tabId)
+  useEffect(() => void window.api.boardShown(), [tabId])
+  return null
 }
 
 /** After following a link: back to where it was followed from. */

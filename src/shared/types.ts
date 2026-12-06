@@ -256,6 +256,21 @@ export type Shape = NoteItem | TextItem | BoxItem | SectionItem | TodoItem | Ima
 export type Item = Shape | ArrowItem
 export type ShapeType = Shape['type']
 
+/** The kinds of item that start empty (an image always starts with its picture). */
+export type BlankType = Exclude<ShapeType, 'image'>
+
+/** The usual size of each kind of item, in board units. */
+export const DEFAULT_SIZE: Record<BlankType, { w: number; h: number }> = {
+  note: { w: 200, h: 200 },
+  text: { w: 240, h: 30 },
+  box: { w: 200, h: 120 },
+  section: { w: 600, h: 400 },
+  todo: { w: 260, h: 120 }
+}
+/** The smallest an item can be, across and down. */
+export const MIN_SIZE = 20
+export const DEFAULT_FONT_SIZE = 20
+
 export interface Tab {
   id: string
   name: string
@@ -318,6 +333,8 @@ export interface OpenedBoard {
   path: string
   doc: BoardDoc
   views: Record<string, View>
+  /** What had to be fixed to open it (items with something missing, a tab file that couldn't be read), for the person. */
+  repairs?: string[]
 }
 
 /** One save: board.json (when the tab list changed), changed tab files, and tab files to remove. */
@@ -356,6 +373,8 @@ export interface Startup {
   theme: Theme
   /** The board that was open last time, if it's still there. */
   board: OpenedBoard | null
+  /** The name of the board that was open last time, if it isn't reopened because it didn't open properly then. */
+  trouble?: string
 }
 
 export type MenuCommand =
@@ -463,6 +482,10 @@ export interface PlanMeApi {
   openWebLink(url: string): Promise<void>
   /** Remembers which board to reopen next launch (null: start on the Boards screen). */
   setLastBoard(path: string | null): Promise<void>
+  /** The open board's tab was drawn, so it's safe to reopen it next launch. */
+  boardShown(): Promise<void>
+  /** Part of this board couldn't be drawn: don't reopen it next launch. */
+  boardTrouble(path: string): Promise<void>
   onMenuCommand(callback: (command: MenuCommand) => void): () => void
   /** The window is closing; it waits (a few seconds at most) for the callback to finish saving. */
   onFlush(callback: () => Promise<void>): () => void

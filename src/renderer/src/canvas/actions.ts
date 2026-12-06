@@ -2,7 +2,7 @@
 // Shared by the keys, the menus, the floating toolbar and the right-click menu.
 
 import { DEFAULT_VIEW, type ArrowEnd, type ArrowItem, type BoardDoc, type BoxShape, type Item, type Link, type Rect, type Shape, type Status, type Tag, type TodoItem } from '@shared/types'
-import { upgradeItem } from '@shared/upgrade'
+import { repairItems } from '@shared/upgrade'
 import { attempt, useApp } from '@/app/store'
 import { arrowsAttached, boxOf, detach, isArrow, isShape, lookupIn } from '@/board/arrows'
 import { arrange, type Alignment, type Spread } from '@/board/arrange'
@@ -662,8 +662,8 @@ export function paste(data: DataTransfer): boolean {
   const raw = data.getData(CLIPBOARD_TYPE)
   if (raw) {
     const copied = JSON.parse(raw) as Copied
-    // It may have been copied before an update.
-    void attempt(() => pasteItems({ ...copied, items: copied.items.map(upgradeItem) }, raw))
+    // It may have been copied before an update, or from a board with a slip in its files.
+    void attempt(() => pasteItems({ ...copied, items: repairItems(copied.items, newId).items }, raw))
     return true
   }
   const area = visibleArea()
