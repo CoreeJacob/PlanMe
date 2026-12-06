@@ -461,7 +461,7 @@ export interface PlanMeApi {
    */
   spriteProject(path: string, board: string, src: string): Promise<string | null>
   /** Keeps the board's copies of these library sprites up to date (copying any that are newer). */
-  copySprites(board: string, paths: string[]): Promise<void>
+  copySprites(board: string, paths: string[], fromBoard?: string): Promise<void>
   /** Shows a sprite (a path inside the library) in Finder. */
   revealSprite(path: string): Promise<void>
   /** Watches the open board's files (null: stop), to hear about changes made outside PlanMe. */

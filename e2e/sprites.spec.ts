@@ -7,8 +7,7 @@ import { check, test, type App } from './support/app'
 import { solidPng } from './support/png'
 
 /** A library with a hero (16×16, red, tagged "idle"), and an animated bat (a Pixel Studio sprite: red, then blue). */
-async function makeLibrary(app: App): Promise<string> {
-  const root = path.join(app.dirs.userData, 'Sprites')
+async function makeLibrary(app: App, root = path.join(app.dirs.userData, 'Sprites')): Promise<string> {
   await mkdir(path.join(root, 'Characters'), { recursive: true })
   await mkdir(path.join(root, '.spritebuilder'), { recursive: true })
   await writeFile(path.join(root, 'Characters', 'hero.png'), solidPng(16, 16, [220, 40, 40]))
@@ -113,4 +112,25 @@ test('an animated sprite shows its first frame, and plays and pauses from a butt
   await app.wait(350)
   await check('Pause stops it on the frame showing', (await pixel()) === paused, { paused, now: await pixel() })
   await check('…and clicking the button doesn’t select or move the sprite', (await app.selectedIds()).length === 0 && (await app.items())[0].x === (await app.items())[0].x)
+})
+
+test('with no library, the panel says so; choosing one shows its sprites, and changes there show up', async ({ app }) => {
+  await app.newBoard('Game')
+  await app.click(`[...document.querySelectorAll('.panel-tab')].find(t => t.textContent.includes('Images'))`)
+  await app.click(`[...document.querySelectorAll('.pictures-tab')].find(t => t.textContent === 'Sprites')`)
+  await app.untilJs(`!!document.querySelector('.sprites-choose')`)
+  const message = await app.js<string>(`document.querySelector('.images-section .panel-empty')?.textContent ?? ''`)
+  await check('no library: it says so, with a way to choose one', message.startsWith('No SpriteBuilder library at'), message)
+
+  // Somewhere else: choosing it shows its sprites.
+  const root = await makeLibrary(app, path.join(app.dirs.userData, 'My Sprites'))
+  await app.answerOpenDialogs([root])
+  await app.click(`document.querySelector('.sprites-choose')`)
+  await app.untilJs(`!!document.querySelector('[data-sprite]')`)
+  await check('choosing the library shows its sprites', (await spriteRows(app)) === 'Characters/hero.png,bat.png', await spriteRows(app))
+
+  // And it's watched from then on (it wasn't, while there was no library to watch).
+  await writeFile(path.join(root, 'coin.png'), solidPng(4, 4, [240, 200, 40]))
+  const rows = await app.until(async () => ((await spriteRows(app)).includes('coin.png') ? spriteRows(app) : null))
+  await check('a sprite added there afterwards shows up', !!rows?.includes('coin.png'), await spriteRows(app))
 })

@@ -4,7 +4,7 @@
 
 import type { Item, Rect, SectionItem, Status } from '@shared/types'
 import { within } from '@/lib/geometry'
-import { boxOf, type Lookup } from './arrows'
+import { boxOf, lookupIn, type Lookup } from './arrows'
 import { statusOf } from './statuses'
 
 export const isSection = (item: Item): item is SectionItem => item.type === 'section'
@@ -73,6 +73,20 @@ export interface SectionNode {
   done: number
 }
 
+const trees = new WeakMap<readonly Item[], { statuses: readonly Status[]; tree: SectionNode[] }>()
+
+/**
+ * sectionTree for a tab's items, worked out once for each version of them (a tab's items are
+ * replaced, never changed, so an unchanged tab is never worked out again).
+ */
+export function tabSectionTree(items: readonly Item[], statuses: readonly Status[]): SectionNode[] {
+  const known = trees.get(items)
+  if (known && known.statuses === statuses) return known.tree
+  const tree = sectionTree(items, lookupIn(items), statuses)
+  trees.set(items, { statuses, tree })
+  return tree
+}
+
 /** A tab's sections as a tree: those on their own, each with the ones inside it, in reading order. */
 export function sectionTree(items: readonly Item[], lookup: Lookup, statuses: readonly Status[]): SectionNode[] {
   const sections = items.filter(isSection)
@@ -92,6 +106,14 @@ export function sectionTree(items: readonly Item[], lookup: Lookup, statuses: re
 }
 
 const readingOrder = (sections: SectionItem[]): SectionItem[] => [...sections].sort((a, b) => a.y - b.y || a.x - b.x)
+
+/** The sections a section sits inside, innermost first ("Forest", then "Act 1"). */
+export function sectionsAround(section: SectionItem, items: readonly Item[]): SectionItem[] {
+  return items
+    .filter(isSection)
+    .filter((s) => sectionWithin(section, s, items))
+    .sort((a, b) => area(a) - area(b) || items.indexOf(b) - items.indexOf(a))
+}
 
 /** The sections a board point is in, outermost first ("Act 1", "Forest"…). */
 export function sectionTrail(items: readonly Item[], p: { x: number; y: number }): SectionItem[] {

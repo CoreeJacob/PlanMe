@@ -10,7 +10,9 @@ import { flushSave, lastSaved, onChangedOutside } from '@/board/saver'
 import { useBoard } from '@/board/store'
 import { goToItem } from '@/canvas/actions'
 import { count } from '@/lib/format'
+import { linkedSprites } from '@/board/sprites'
 import { tellRepairs } from './actions'
+import { refreshSprites } from './spriteLibrary'
 import { useApp } from './store'
 
 /** A change came in while busy; bring it in once not. */
@@ -73,7 +75,10 @@ async function bringIn(): Promise<void> {
   // this can run inside a save.)
   void flushSave()
   if (!change) return
+  const spritesBefore = linkedSprites(board.doc)
   board.applyOutside(change.doc, fresh.views)
+  // Sprites placed from outside get the board's own copy now, not at the library's next change.
+  if ([...linkedSprites(change.doc).keys()].some((p) => !spritesBefore.has(p))) void refreshSprites()
 
   // Show what changed: it flashes, and the message can take you to it on another tab.
   const changed = [...change.tabs.entries()].flatMap(([tabId, t]) => t.changed.map((id) => ({ tabId, id })))

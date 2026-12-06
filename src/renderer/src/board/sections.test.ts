@@ -4,7 +4,7 @@ import type { ArrowItem, Item, SectionItem, Shape } from '@shared/types'
 import { lookupIn, pinsOf } from './arrows'
 import { newArrow, newItem } from './items'
 import { within } from '@/lib/geometry'
-import { contentsOf, drawingOrder, sectionTrail, sectionTree, withContents } from './sections'
+import { contentsOf, drawingOrder, sectionsAround, sectionTrail, sectionTree, tabSectionTree, withContents } from './sections'
 
 const section = newItem('section', 's', { x: 0, y: 0, w: 600, h: 400 }) as SectionItem
 const inside = newItem('note', 'in', { x: 50, y: 50, w: 200, h: 200 })
@@ -87,5 +87,27 @@ describe('dots on each shape', () => {
   })
   it('a cylinder has no corner dots', () => {
     expect(pinsOf(box('cylinder')).some((p) => (p.x === 0 || p.x === 1) && (p.y === 0 || p.y === 1))).toBe(false)
+  })
+})
+
+describe('sections around a section', () => {
+  const act = newItem('section', 'act', { x: 0, y: 0, w: 1000, h: 800 }) as SectionItem
+  const forest = newItem('section', 'forest', { x: 50, y: 50, w: 600, h: 500 }) as SectionItem
+  const cave = newItem('section', 'cave', { x: 100, y: 100, w: 300, h: 200 }) as SectionItem
+  const apart = newItem('section', 'apart', { x: 2000, y: 0, w: 300, h: 200 }) as SectionItem
+  const all: Item[] = [cave, act, apart, forest]
+
+  it('lists the sections it sits inside, innermost first', () => {
+    expect(sectionsAround(cave, all).map((s) => s.id)).toEqual(['forest', 'act'])
+    expect(sectionsAround(act, all)).toEqual([])
+    expect(sectionsAround(apart, all)).toEqual([])
+  })
+
+  it('works out a tab’s tree once for each version of its items', () => {
+    const first = tabSectionTree(all, DEFAULT_STATUSES)
+    expect(tabSectionTree(all, DEFAULT_STATUSES)).toBe(first)
+    expect(tabSectionTree([...all], DEFAULT_STATUSES)).not.toBe(first)
+    expect(tabSectionTree(all, [...DEFAULT_STATUSES])).not.toBe(first)
+    expect(first.map((n) => n.section.id)).toEqual(['act', 'apart'])
   })
 })

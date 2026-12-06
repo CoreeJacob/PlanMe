@@ -60,7 +60,7 @@ export function SpritesPanel() {
         ])
       }}
     >
-      <img className="library-thumb pixelated" src={spriteUrl(file.path, file.modified)} alt="" draggable={false} />
+      <img className="library-thumb pixelated" src={spriteUrl(file.path, file.modified)} alt="" draggable={false} loading="lazy" />
       <span className="library-name">{file.name}</span>
       {file.frames > 1 && <span className="library-count" title={`${file.frames} frames`}>▶</span>}
       {file.favorite && <span className="sprite-favorite">★</span>}

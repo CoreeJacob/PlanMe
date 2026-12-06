@@ -6,7 +6,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, ne
 import { IMAGE_EXTENSIONS, type MenuCommand, type SaveRequest, type Startup, type Theme } from '@shared/types'
 import { backupsRoot, backUpIfDue, listBackups, renameBackups, restoreBackup } from './backups'
 import { createBoard, isBoard, listBoards, openBoard, renameBoard, saveBoard } from './boards'
-import { copySprites, listSprites, readSpriteProject, spritePath } from './sprites'
+import { copySprites, listSprites, readSpriteProject, SPRITES_DIR, spritePath } from './sprites'
 import { writeGuide } from './guide'
 import {
   createImageFolder,
@@ -61,8 +61,11 @@ const spriteRoot = async (): Promise<string> =>
 /** Watches the SpriteBuilder library, so redrawn and moved sprites show up on the board. */
 let spriteWatcher: FSWatcher | null = null
 let spriteWatchTimer: ReturnType<typeof setTimeout> | undefined
+/** A board is open and wants the library watched (even if the library wasn't there to watch). */
+let spritesWanted = false
 
 async function watchSprites(on: boolean): Promise<void> {
+  spritesWanted = on
   spriteWatcher?.close()
   spriteWatcher = null
   const root = await spriteRoot()
@@ -341,12 +344,17 @@ function registerIpc(): void {
     const result = await dialog.showOpenDialog(mainWindow!, { title: 'Where Is the SpriteBuilder Library?', properties: ['openDirectory'] })
     if (result.canceled || !result.filePaths[0]) return null
     await updateSettings({ spriteRoot: result.filePaths[0] })
-    if (spriteWatcher) await watchSprites(true)
+    // Watched from now on if a board wants it, including when the old library wasn't there.
+    if (spritesWanted) await watchSprites(true)
     return result.filePaths[0]
   })
   handle('sprites:watch', (on: boolean) => watchSprites(on))
   handle('sprites:project', async (rel: string, board: string, src: string) => readSpriteProject(await spriteRoot(), rel, board, src))
-  handle('sprites:copy', async (board: string, rels: string[]) => copySprites(await spriteRoot(), board, rels))
+  handle('sprites:copy', async (board: string, rels: string[], fromBoard?: string) => {
+    await copySprites(await spriteRoot(), board, rels)
+    // Pasted from another board: its own copies stand in for any the library hasn't got (gone, say).
+    if (fromBoard) await copySprites(path.join(fromBoard, SPRITES_DIR), board, rels)
+  })
   handle('sprites:reveal', async (rel: string) => shell.showItemInFolder(spritePath(await spriteRoot(), rel)))
   handle('boards:setLast', (dir: string | null) => updateSettings({ lastBoard: dir }))
   handle('images:import', async (board: string, paths: string[]) => {

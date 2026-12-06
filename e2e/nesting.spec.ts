@@ -72,3 +72,35 @@ test('the Map draws the board as a tree, and goes where you click', async ({ app
   await app.key('Escape', 'Escape')
   await check('the top-bar button opens it, and Escape closes it', !(await app.js(`!!document.querySelector('.map-view')`)))
 })
+
+test('moving a section into another leaves locked things behind, and grows the sections around to fit', async ({ app }) => {
+  await app.newBoard('Game')
+  const act = await app.section([-550, -280], [100, 200], 'Act 1')
+  const forest = await app.section([-520, -240], [-150, 150], 'Forest')
+  const cave = await app.section([200, -280], [550, 330], 'Cave')
+  const bat = await app.noteAt(380, -100, 'Bat')
+  const rock = await app.noteAt(380, 200, 'Rock')
+  await app.key('Escape', 'Escape')
+  // The rock is locked: it stays where it is.
+  await app.clickAt(...(await app.itemCentre(rock)))
+  await app.menuCommand('lock')
+  await app.key('Escape', 'Escape')
+  const rockBefore = await app.item(rock)
+  const caveBefore = await app.item(cave)
+  const actBefore = await app.item(act)
+
+  await openMapTab(app)
+  await app.dragDrop(`document.querySelector('[data-section="${cave}"]')`, `document.querySelector('[data-section="${forest}"]')`)
+  await app.until(async () => (await outline(app)).includes('    Cave'))
+  await check('the cave goes into the forest', (await outline(app)).includes('Act 1') && (await outline(app)).includes('    Cave'), await outline(app))
+  const [a, f, c, b, r] = await Promise.all([act, forest, cave, bat, rock].map((id) => app.item(id)))
+  const inside = (i: { x: number; y: number; w: number; h: number }, o: { x: number; y: number; w: number; h: number }) =>
+    i.x >= o.x && i.y >= o.y && i.x + i.w <= o.x + o.w && i.y + i.h <= o.y + o.h
+  await check('the bat goes with it', inside(b, c), { b, c })
+  await check('the forest grew to hold it', inside(c, f), { c, f })
+  await check('…and Act 1 grew to hold the forest', inside(f, a), { f, a })
+  await check('the locked rock stayed where it was', r.x === rockBefore.x && r.y === rockBefore.y, { r, rockBefore })
+  await app.undo()
+  const [caveAfter, actAfter] = [await app.item(cave), await app.item(act)]
+  await check('one undo puts it all back', caveAfter.x === caveBefore.x && caveAfter.y === caveBefore.y && actAfter.w === actBefore.w && actAfter.h === actBefore.h, { caveAfter, caveBefore, actAfter, actBefore })
+})

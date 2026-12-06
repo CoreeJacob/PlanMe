@@ -40,7 +40,7 @@ import {
 } from '@/board/items'
 import { linkKey, linkTarget } from '@/board/links'
 import { cleanHtml, fromPlainText, isAllStyled, plainText, setWholeStyle, type TextStyle } from '@/board/richtext'
-import { contentsOf, movable, sectionTrail, withContents } from '@/board/sections'
+import { contentsOf, movable, sectionsAround, sectionTrail, withContents } from '@/board/sections'
 import { autoKind, withStatuses } from '@/board/statuses'
 import { nextTagColor, tagState, tagsOf, withTag, withTags } from '@/board/tags'
 import { useBoard } from '@/board/store'
@@ -358,19 +358,30 @@ export function moveSectionInto(id: string, into: string | null): void {
   const lookup = lookupIn(items)
   const section = items.find((i) => i.id === id)
   if (!section || section.type !== 'section' || section.locked || id === into) return
-  const going = withContents([id], items, lookup)
-  if (into && going.includes(into)) return // (not into a section inside itself)
+  if (into && withContents([id], items, lookup).includes(into)) return // (not into a section inside itself)
+  // What goes with it: what's inside it, except locked things, which stay put (as when it's dragged).
+  const going = movable([id], items, lookup)
   const target = into ? items.find((i) => i.id === into) : undefined
   let at: { x: number; y: number }
-  let grown: Rect | null = null
+  /** Sections that grow to make room: the target, and any it sits in that it would then poke out of. */
+  const grown = new Map<string, Rect>()
   if (target && target.type === 'section') {
     // Below whatever's already in it.
     const already = new Set(contentsOf(target, items, lookup).filter((i) => !going.includes(i)))
     const bottom = Math.max(target.y, ...items.filter((i) => already.has(i.id)).map((i) => boxOf(i, lookup)).map((r) => r.y + r.h))
     at = { x: target.x + SECTION_PAD, y: bottom + SECTION_PAD }
-    const right = Math.max(target.x + target.w, at.x + section.w + SECTION_PAD)
-    const lowest = Math.max(target.y + target.h, at.y + section.h + SECTION_PAD)
-    if (right !== target.x + target.w || lowest !== target.y + target.h) grown = { x: target.x, y: target.y, w: right - target.x, h: lowest - target.y }
+    let inner: Rect = { x: at.x, y: at.y, w: section.w, h: section.h }
+    for (const outer of [target, ...sectionsAround(target, items).filter((s) => !going.includes(s.id))]) {
+      const right = Math.max(outer.x + outer.w, inner.x + inner.w + SECTION_PAD)
+      const lowest = Math.max(outer.y + outer.h, inner.y + inner.h + SECTION_PAD)
+      if (right === outer.x + outer.w && lowest === outer.y + outer.h) break
+      if (outer.locked) {
+        useApp.getState().toast(`“${plainText(outer.text) || 'That section'}” is locked, so it can’t grow to make room`)
+        return
+      }
+      inner = { x: outer.x, y: outer.y, w: right - outer.x, h: lowest - outer.y }
+      grown.set(outer.id, inner)
+    }
   } else {
     // Out on its own, to the right of the outermost section it was in.
     const [outer] = sectionTrail(items, { x: section.x + 1, y: section.y + 1 }).filter((s) => s.id !== id)
@@ -379,7 +390,7 @@ export function moveSectionInto(id: string, into: string | null): void {
   }
   change((d, tab) => {
     const moved = moveItems(d, tab, going, at.x - section.x, at.y - section.y)
-    return grown && into ? updateItems(moved, tab, [into], (i) => ({ ...i, ...grown })) : moved
+    return grown.size ? updateItems(moved, tab, [...grown.keys()], (i) => ({ ...i, ...grown.get(i.id) })) : moved
   })
 }
 
@@ -700,7 +711,17 @@ async function pasteItems(copied: Copied, key: string): Promise<void> {
     const from = copied.board
     copied = {
       ...copied,
-      items: await Promise.all(copied.items.map(async (i) => (i.type === 'image' ? { ...i, ...(await window.api.copyImage(from, i.src, here)) } : i)))
+      items: await Promise.all(
+        copied.items.map(async (i) => {
+          if (i.type !== 'image') return i
+          // A sprite's copy goes in this board's sprites folder, as when it's placed from the library.
+          if (i.sprite) {
+            await window.api.copySprites(here, [i.sprite.path], from)
+            return i
+          }
+          return { ...i, ...(await window.api.copyImage(from, i.src, here)) }
+        })
+      )
     }
   }
   const lookup = lookupIn(copied.items)

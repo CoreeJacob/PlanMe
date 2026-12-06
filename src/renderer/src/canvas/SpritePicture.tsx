@@ -40,6 +40,32 @@ async function loadFrames(item: ImageItem, url: string): Promise<Frame[]> {
   return frames
 }
 
+/**
+ * Frames shared by every copy of a sprite showing the same version of it, so each is decoded once.
+ * They're let go (and their memory freed) when nothing shows them any more.
+ */
+const shared = new Map<string, { frames: Promise<Frame[]>; users: number }>()
+
+function holdFrames(key: string, load: () => Promise<Frame[]>): Promise<Frame[]> {
+  let entry = shared.get(key)
+  if (!entry) {
+    entry = { frames: load(), users: 0 }
+    shared.set(key, entry)
+  }
+  entry.users++
+  return entry.frames
+}
+
+function letGoOfFrames(key: string): void {
+  const entry = shared.get(key)
+  if (!entry || --entry.users > 0) return
+  shared.delete(key)
+  entry.frames.then(
+    (frames) => frames.forEach((f) => f.image.close()),
+    () => {}
+  )
+}
+
 export function SpritePicture({ item }: { item: ImageItem }) {
   const link = item.sprite!
   const live = useSprites((s) => s.byPath.get(link.path))
@@ -59,18 +85,41 @@ function AnimatedSprite({ item, url, onFail }: { item: ImageItem; url: string; o
   const [frames, setFrames] = useState<Frame[] | null>(null)
   const [at, setAt] = useState(0)
   const [playing, setPlaying] = useState(false)
+  /** The frames being shown: kept until the next ones are ready, so a closed frame is never drawn. */
+  const held = useRef<string | null>(null)
 
   // (Again whenever the sprite changes in the library.)
   useEffect(() => {
     let stale = false
-    loadFrames(item, url).then(
-      (loaded) => !stale && (setFrames(loaded), setAt((k) => (k < loaded.length ? k : 0))),
-      () => !stale && setFrames(null)
+    const key = `${item.sprite!.path}\n${url}`
+    const adopt = (): void => {
+      if (held.current && held.current !== key) letGoOfFrames(held.current)
+      held.current = key
+    }
+    holdFrames(key, () => loadFrames(item, url)).then(
+      (loaded) => {
+        if (stale) return
+        setFrames(loaded)
+        setAt((k) => (k < loaded.length ? k : 0))
+        adopt()
+      },
+      () => {
+        if (stale) return
+        setFrames(null)
+        adopt()
+      }
     )
     return () => {
       stale = true
+      if (held.current !== key) letGoOfFrames(key)
     }
   }, [url])
+  useEffect(
+    () => () => {
+      if (held.current) letGoOfFrames(held.current)
+    },
+    []
+  )
 
   useLayoutEffect(() => {
     const el = canvas.current

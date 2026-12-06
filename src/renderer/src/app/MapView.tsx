@@ -3,8 +3,7 @@
 // board as it is, so it's always up to date. Click a box to go there; Escape (or ×) closes it.
 
 import { useMemo } from 'react'
-import { lookupIn } from '@/board/arrows'
-import { sectionTree, type SectionNode } from '@/board/sections'
+import { tabSectionTree, type SectionNode } from '@/board/sections'
 import { useBoard } from '@/board/store'
 import { goToSection, goToTab } from '@/canvas/actions'
 import { useEscapeKey } from '@/lib/useEscapeKey'
@@ -60,7 +59,8 @@ export function MapView() {
 }
 
 function MapContent() {
-  const doc = useBoard((s) => s.doc)
+  // During a drag (or typing), the board as it was before it: the Map catches up when it ends.
+  const doc = useBoard((s) => s.gesture?.doc ?? s.doc)
   const name = useBoard((s) => s.board?.name ?? '')
   const close = (): void => useApp.getState().setMapOpen(false)
   useEscapeKey(close)
@@ -85,7 +85,7 @@ function MapContent() {
         label: t.name,
         kind: 'tab',
         go: () => goToTab(t.id),
-        children: sectionTree(t.items, lookupIn(t.items), doc.statuses).map((n) => section(t.id, n))
+        children: tabSectionTree(t.items, doc.statuses).map((n) => section(t.id, n))
       }))
     }
     return place(tree, MARGIN, 0)

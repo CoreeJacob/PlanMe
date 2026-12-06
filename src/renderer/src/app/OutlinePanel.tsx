@@ -4,8 +4,7 @@
 // "Show as a map" draws the same tree as a diagram.
 
 import { useMemo, useState } from 'react'
-import { lookupIn } from '@/board/arrows'
-import { sectionTree, type SectionNode } from '@/board/sections'
+import { tabSectionTree, type SectionNode } from '@/board/sections'
 import { useBoard } from '@/board/store'
 import { goToSection, goToTab, moveSectionInto } from '@/canvas/actions'
 import { count } from '@/lib/format'
@@ -19,8 +18,9 @@ const OUTLINE_DRAG = 'application/x-planme-section'
 export const sectionSummary = (n: SectionNode): string => (n.tasks ? `${n.done}/${n.tasks}` : n.things ? String(n.things) : '')
 
 export function OutlinePanel() {
-  const doc = useBoard((s) => s.doc)
-  const tabs = useMemo(() => doc.tabs.map((t) => ({ tab: t, tree: sectionTree(t.items, lookupIn(t.items), doc.statuses) })), [doc])
+  // During a drag (or typing), the board as it was before it: the outline catches up when it ends.
+  const doc = useBoard((s) => s.gesture?.doc ?? s.doc)
+  const tabs = useMemo(() => doc.tabs.map((t) => ({ tab: t, tree: tabSectionTree(t.items, doc.statuses) })), [doc])
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const [dropOn, setDropOn] = useState<string | null>(null)
   const fold = (key: string): void => {
