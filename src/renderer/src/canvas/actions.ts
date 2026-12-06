@@ -47,7 +47,7 @@ import { useBoard } from '@/board/store'
 import { count, plural } from '@/lib/format'
 import { boundsOf, overlaps, type Point } from '@/lib/geometry'
 import { shortId, without } from '@/lib/objects'
-import { currentItems, currentView, viewport, zoomToShow } from './current'
+import { currentItems, currentView, onlySelected, setDetailsPane, viewport, zoomToShow } from './current'
 import { addImageFiles, hasPictures } from './images'
 
 const newId = (): string => crypto.randomUUID()
@@ -300,7 +300,20 @@ export function showDetails(id: string): void {
   // Details are a part's own: for part of a linked group, that's working inside it.
   openGroupOf(id)
   state().select([id])
-  useApp.getState().setDetailsOpen(true)
+  setDetailsPane(true, { keep: id })
+}
+
+/** A plain click on one thing: open its details, if that's switched on and the pane is closed. */
+export function detailsOnClick(): void {
+  const app = useApp.getState()
+  const only = onlySelected()
+  if (!app.detailsOnClick || app.detailsOpen || !only || isArrow(only)) return
+  setDetailsPane(true, { auto: true, keep: only.id })
+}
+
+/** A click on empty board: the Details pane goes again, if it opened by itself. */
+export function closeClickedDetails(): void {
+  if (useApp.getState().detailsOpenedByClick) setDetailsPane(false)
 }
 
 // ---------- going to things ----------

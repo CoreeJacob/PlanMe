@@ -6,6 +6,7 @@ import type { ArrowItem, Item, Status, Tag, View } from '@shared/types'
 import { Icon } from '@/app/Icon'
 import { SHAPE_CHOICES, shapeChoice } from '@/app/shapes'
 import { useApp } from '@/app/store'
+import { setDetailsPane } from './current'
 import { boxOf, isArrow, isShape, type Lookup } from '@/board/arrows'
 import { isLocked } from '@/board/items'
 import { tagState } from '@/board/tags'
@@ -291,7 +292,7 @@ export function ItemToolbar({ view, size, items, lookup, editing, statuses, tags
         <button
           className={`toolbar-btn ${detailsOpen ? 'active' : ''}`}
           title="Details — longer notes behind its words, in a pane on the right (⌘E)"
-          onClick={() => (detailsOpen ? useApp.getState().setDetailsOpen(false) : showDetails(only.id))}
+          onClick={() => (detailsOpen ? setDetailsPane(false) : showDetails(only.id))}
         >
           <Icon name="details" size={16} />
         </button>

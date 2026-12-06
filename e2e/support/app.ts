@@ -81,6 +81,13 @@ export class App {
     const app = await electron.launch({ args: [ROOT, ...unthrottled], cwd: ROOT, env })
     const page = await app.firstWindow()
     await page.waitForSelector('.boards-screen, .board-screen')
+    // Clicking a note opens the Details pane by itself (narrowing the board); tests that want that
+    // switch it on (detailsOnClick). It's remembered, so this happens once per test's own data.
+    if ((await page.evaluate(() => localStorage.getItem('planme.detailsOnClick'))) === null) {
+      await page.evaluate(() => localStorage.setItem('planme.detailsOnClick', 'false'))
+      await page.reload()
+      await page.waitForSelector('.boards-screen, .board-screen')
+    }
     const cdp = await page.context().newCDPSession(page)
     const result = new App(app, page, cdp, dirs)
     // No test waits on a confirm() box; accept them all unless a test says otherwise.

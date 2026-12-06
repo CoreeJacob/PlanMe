@@ -26,7 +26,7 @@ import { NO_SELECTION, selectTab, useBoard } from '@/board/store'
 import { hasTag, tagsOf } from '@/board/tags'
 import { boundsOf, overlaps, rectFrom, within, type Point } from '@/lib/geometry'
 import { useElementSize } from '@/lib/useElementSize'
-import { addArrow, addItem, finishEditing, followLink, removeBend, showDetails, startEditing, tickEntry } from './actions'
+import { addArrow, addItem, closeClickedDetails, detailsOnClick, finishEditing, followLink, removeBend, showDetails, startEditing, tickEntry } from './actions'
 import { ArrowView } from './ArrowView'
 import { SectionTrail } from './SectionTrail'
 import { canJoin, currentView, itemById, onlySelected, setCurrentView, viewport, zoomReset, zoomStep, zoomToFit } from './current'
@@ -539,6 +539,16 @@ export function Canvas() {
       useApp.getState().setTool('select')
     } else if (d.kind === 'move' || d.kind === 'resize' || d.kind === 'groupResize' || d.kind === 'arrowEnd' || d.kind === 'bend' || d.kind === 'label') {
       useBoard.getState().endGesture()
+    }
+    // A plain click (not a drag) on one thing opens its details, if that's switched on; a plain
+    // click on empty board closes them again, if they opened that way.
+    if (e.type !== 'pointercancel' && !e.shiftKey) {
+      const lockedClick = d.kind === 'select' && !!d.from
+      if ((d.kind === 'move' && !d.moving) || lockedClick) detailsOnClick()
+      else if (d.kind === 'select') {
+        const p = boardPoint(e)
+        if (Math.hypot(p.x - d.start.x, p.y - d.start.y) * currentView().zoom < DRAG_START) closeClickedDetails()
+      }
     }
     endDrag()
   }

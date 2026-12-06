@@ -3,7 +3,7 @@ import type { MenuCommand } from '@shared/types'
 import { flushSave, startSaving } from '@/board/saver'
 import { useBoard } from '@/board/store'
 import { bringSelectedToFront, duplicateSelected, finishEditing, groupSelected, linkSelected, selectAll, sendSelectedToBack, toggleLockOnSelected, ungroupSelected } from '@/canvas/actions'
-import { zoomReset, zoomStep, zoomToFit, zoomToSelection } from '@/canvas/current'
+import { setDetailsPane, zoomReset, zoomStep, zoomToFit, zoomToSelection } from '@/canvas/current'
 import { isTyping } from '@/lib/dom'
 import { cycleTab, goToBoards, newBoard, newTab, show } from './actions'
 import { BoardScreen } from './BoardScreen'
@@ -55,7 +55,10 @@ function runBoardCommand(command: MenuCommand): void {
     case 'toggleTags':
       return app.setShowTags(!app.showTags)
     case 'details':
-      return app.setDetailsOpen(!app.detailsOpen)
+      return setDetailsPane(!app.detailsOpen, { keep: useBoard.getState().selected[0] })
+    case 'detailsOnClick':
+      app.setDetailsOnClick(!app.detailsOnClick)
+      return app.toast(app.detailsOnClick ? 'Details no longer open when you click something' : 'Details now open when you click something')
     case 'selectAll':
       return selectAll()
     case 'duplicate':

@@ -246,6 +246,7 @@ function buildMenu(theme: Theme): void {
           { label: 'Show/Hide Side Panel', accelerator: 'CmdOrCtrl+\\', click: send('togglePanel') },
           { label: 'Show/Hide Tags', accelerator: 'Alt+CmdOrCtrl+T', click: send('toggleTags') },
           { label: 'Show/Hide Details', accelerator: 'CmdOrCtrl+E', click: send('details') },
+          { label: 'Open Details on Click (On/Off)', click: send('detailsOnClick') },
           { label: 'Next Tab', accelerator: 'Ctrl+Tab', click: send('nextTab') },
           { label: 'Previous Tab', accelerator: 'Ctrl+Shift+Tab', click: send('prevTab') },
           { type: 'separator' },

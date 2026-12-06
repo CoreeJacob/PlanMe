@@ -8,6 +8,7 @@ import { cleanHtml } from '@/board/richtext'
 import { selectTab, useBoard } from '@/board/store'
 import { labelOf } from '@/board/tasks'
 import { editDetails } from '@/canvas/actions'
+import { setDetailsPane } from '@/canvas/current'
 import { TEXT_STYLES, useCaretStyles } from '@/canvas/caretStyles'
 import { Icon } from './Icon'
 import { KIND_ICONS } from './ResultList'
@@ -17,13 +18,18 @@ export function DetailsPane() {
   const open = useApp((s) => s.detailsOpen)
   const count = useBoard((s) => s.selected.length)
   const item = useBoard((s) => (s.selected.length === 1 ? selectTab(s)?.items.find((i) => i.id === s.selected[0]) : undefined))
+  const onClick = useApp((s) => s.detailsOnClick)
   if (!open) return null
   return (
     <aside className="details-pane" aria-label="Details">
       <header className="details-header">
         <Icon name="details" size={15} />
         <h2>Details</h2>
-        <button className="icon-btn" title="Hide details (⌘E)" onClick={() => useApp.getState().setDetailsOpen(false)}>
+        <label className="details-on-click" title="Open on click — show this pane whenever you click one thing (also View ▸ Open Details on Click)">
+          <input type="checkbox" checked={onClick} onChange={(e) => useApp.getState().setDetailsOnClick(e.target.checked)} />
+          Open on click
+        </label>
+        <button className="icon-btn" title="Hide details (⌘E)" onClick={() => setDetailsPane(false)}>
           <Icon name="close" size={14} />
         </button>
       </header>

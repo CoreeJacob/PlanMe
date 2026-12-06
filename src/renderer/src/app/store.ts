@@ -101,7 +101,13 @@ interface AppState {
   setTagFilter(filter: string | null): void
   setShowTags(show: boolean): void
   setTagEditorOpen(open: boolean): void
-  setDetailsOpen(open: boolean): void
+  /** Shows or hides the Details pane (use canvas/current.ts setDetailsPane, which keeps the board still). `auto`: it opened by itself, on a click. */
+  setDetailsOpen(open: boolean, auto?: boolean): void
+  /** Whether clicking one thing opens the Details pane by itself. */
+  detailsOnClick: boolean
+  setDetailsOnClick(on: boolean): void
+  /** The Details pane opened by itself (on a click), so a click on empty board closes it again. */
+  detailsOpenedByClick: boolean
   setMapOpen(open: boolean): void
   setDimRest(dim: boolean): void
   setDoneOpen(open: boolean): void
@@ -134,6 +140,7 @@ const LOWER_KEY = 'planme.lowerPanel'
 const PICTURES_KEY = 'planme.picturesFrom'
 const TAGS_KEY = 'planme.showTags'
 const DETAILS_KEY = 'planme.detailsOpen'
+const DETAILS_ON_CLICK_KEY = 'planme.detailsOnClick'
 /** How long an item jumped to from the Tasks panel flashes. */
 const FLASH_MS = 1600
 /** How many places back the Back chip remembers. */
@@ -156,6 +163,8 @@ export const useApp = create<AppState>((set, get) => ({
   showTags: readPref(TAGS_KEY) !== 'false',
   tagEditorOpen: false,
   detailsOpen: readPref(DETAILS_KEY) === 'true',
+  detailsOnClick: readPref(DETAILS_ON_CLICK_KEY) !== 'false',
+  detailsOpenedByClick: false,
   mapOpen: false,
   dimRest: false,
   doneOpen: readPref(DONE_KEY) === 'true',
@@ -202,9 +211,15 @@ export const useApp = create<AppState>((set, get) => ({
 
   setMapOpen: (mapOpen) => set({ mapOpen }),
 
-  setDetailsOpen: (detailsOpen) => {
-    set({ detailsOpen })
-    writePref(DETAILS_KEY, String(detailsOpen))
+  setDetailsOpen: (detailsOpen, auto = false) => {
+    set({ detailsOpen, detailsOpenedByClick: detailsOpen && auto })
+    // Opening by itself isn't remembered: next time PlanMe starts, it's closed until a click.
+    if (!auto) writePref(DETAILS_KEY, String(detailsOpen))
+  },
+
+  setDetailsOnClick: (detailsOnClick) => {
+    set({ detailsOnClick })
+    writePref(DETAILS_ON_CLICK_KEY, String(detailsOnClick))
   },
 
   setDimRest: (dimRest) => set({ dimRest }),

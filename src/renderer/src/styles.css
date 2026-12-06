@@ -2494,6 +2494,14 @@ button {
   border-bottom: 1px solid var(--border);
   color: var(--muted);
 }
+.details-on-click {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
 .details-header h2 {
   flex: 1;
   margin: 0;
