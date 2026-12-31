@@ -4,7 +4,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ImageItem, Item, Shape, Status, Tag } from '@shared/types'
 import { Icon } from '@/app/Icon'
 import { updateItems } from '@/board/items'
-import { cleanHtml, plainText } from '@/board/richtext'
+import { cleanHtml, isStruckOut, plainText } from '@/board/richtext'
 import { itemTags } from '@/board/tags'
 import { useBoard } from '@/board/store'
 import { editText, finishEditing } from './actions'
@@ -113,6 +113,7 @@ export const ItemView = memo(function ItemView({ item, editing, part = null, sta
     editing && 'editing',
     status && `has-status status-${status.color}`,
     status?.kind === 'done' && 'is-finished',
+    isStruckOut(item.text) && 'is-struck',
     dimmed && 'dimmed',
     flashing && 'flashing'
   ]

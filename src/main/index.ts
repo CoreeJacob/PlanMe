@@ -221,6 +221,9 @@ function buildMenu(theme: Theme): void {
           { label: 'Make Group…', accelerator: 'CmdOrCtrl+G', click: send('group') },
           { label: 'Ungroup', accelerator: 'Shift+CmdOrCtrl+G', click: send('ungroup') },
           { type: 'separator' },
+          // While typing, the words picked; otherwise all the words of what's selected.
+          { label: 'Strikethrough', accelerator: 'Shift+CmdOrCtrl+X', click: send('strikethrough') },
+          { type: 'separator' },
           { label: 'Find…', accelerator: 'CmdOrCtrl+F', click: send('find') },
           { type: 'separator' },
           { label: 'Bring to Front', accelerator: 'CmdOrCtrl+]', click: send('bringToFront') },

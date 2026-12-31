@@ -115,6 +115,19 @@ describe('styled words', () => {
     expect(isAllStyled('<b>a</b> b <b>c</b>', 'b')).toBe(false)
     expect(isAllStyled('<b>a <b>b</b> c</b>', 'b')).toBe(true)
     expect(isAllStyled('a', 'i')).toBe(false)
+    expect(isAllStyled('<b></b>', 'b')).toBe(false)
+  })
+  it('crosses words out, and knows when every line is', () => {
+    // Crossed-out words from typing (<strike>), web pages (<del>, a styled <span>) and files (<s>).
+    expect(cleanHtml('<strike>a</strike> <del>b</del> <s>c</s>')).toBe('<s>a</s> <s>b</s> <s>c</s>')
+    expect(cleanHtml('<span style="text-decoration: line-through">gone</span><span style="color:red">kept</span>')).toBe('<s>gone</s>kept')
+    expect(cleanHtml('<span style="text-decoration:line-through"><span>a</span>b</span>c</span>')).toBe('<s>ab</s>c')
+    // Typing crosses out each line on its own.
+    expect(isAllStyled('<div><s>one</s></div><div><s>two</s></div><div><br></div>', 's')).toBe(true)
+    expect(isAllStyled('<s>one</s>&nbsp;<s><b>two</b></s>', 's')).toBe(true)
+    expect(isAllStyled('<div><s>one</s></div><div>two</div>', 's')).toBe(false)
+    expect(isAllStyled('<div><s></s></div>', 's')).toBe(false)
+    expect(setWholeStyle('<div><s>one</s></div><div><s>two</s></div>', 's', false)).toBe('<div>one</div><div>two</div>')
   })
 })
 

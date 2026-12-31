@@ -1,8 +1,8 @@
-// The words on items are kept as a small piece of HTML with only bold, italic, underline and
-// line breaks (and, for an item's details, bullet lists). Anything else (from pasting, or a
-// hand-edited file) is cleaned away.
+// The words on items are kept as a small piece of HTML with only bold, italic, underline,
+// strikethrough and line breaks (and, for an item's details, bullet lists). Anything else (from
+// pasting, or a hand-edited file) is cleaned away.
 
-const KEEP: Record<string, string> = { b: 'b', strong: 'b', i: 'i', em: 'i', u: 'u', div: 'div', p: 'div', br: 'br' }
+const KEEP: Record<string, string> = { b: 'b', strong: 'b', i: 'i', em: 'i', u: 'u', s: 's', strike: 's', del: 's', div: 'div', p: 'div', br: 'br' }
 const KEEP_LISTS: Record<string, string> = { ...KEEP, ul: 'ul', ol: 'ol', li: 'li' }
 /** Tags whose contents are dropped too, not just the tags. */
 const DROP_CONTENTS = new Set(['script', 'style', 'title', 'head'])
@@ -14,6 +14,8 @@ export function cleanHtml(html: string, { lists = false } = {}): string {
   const keep = lists ? KEEP_LISTS : KEEP
   let out = ''
   let dropping: string | null = null
+  /** Open <span>s: whether each crosses its words out (as pasted from a web page or document). */
+  const spans: boolean[] = []
   for (const [token, close, name] of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)[^>]*>|<!--[\s\S]*?-->|[^<]+|</g)) {
     const tag = name?.toLowerCase()
     if (dropping) {
@@ -26,6 +28,10 @@ export function cleanHtml(html: string, { lists = false } = {}): string {
       out += token === '<' ? '&lt;' : escapeText(token)
     } else if (DROP_CONTENTS.has(tag) && !close) {
       dropping = tag
+    } else if (tag === 'span') {
+      const struck = close ? spans.pop() : /line-through/i.test(token)
+      if (!close) spans.push(!!struck)
+      if (struck) out += close ? '</s>' : '<s>'
     } else if (keep[tag]) {
       if (keep[tag] === 'br') out += close ? '' : '<br>'
       else out += `<${close}${keep[tag]}>`
@@ -60,22 +66,27 @@ export function fromPlainText(text: string): string {
   return lines.map((l) => `<div>${l ? escapeHtml(l) : '<br>'}</div>`).join('')
 }
 
-export type TextStyle = 'b' | 'i' | 'u'
+export type TextStyle = 'b' | 'i' | 'u' | 's'
 
-/** True when all the words are in this style (the whole text is wrapped in it). */
+/**
+ * True when all the words are in this style: wrapped in it whole, or line by line (as styling
+ * them while typing does). False when there are no words.
+ */
 export function isAllStyled(html: string, style: TextStyle): boolean {
-  const open = `<${style}>`
-  const close = `</${style}>`
-  if (!html.startsWith(open) || !html.endsWith(close)) return false
-  // The first tag must stay open until the very end, not close part-way through.
-  const tags = [...html.matchAll(new RegExp(`</?${style}>`, 'g'))]
   let depth = 0
-  for (let k = 0; k < tags.length; k++) {
-    depth += tags[k][0] === open ? 1 : -1
-    if (depth === 0 && k < tags.length - 1) return false
+  let words = false
+  for (const [token, close, name] of html.matchAll(/<(\/?)([a-z]+)>|[^<]+/g)) {
+    if (name === style) depth = Math.max(0, depth + (close ? -1 : 1))
+    else if (!name && token.replace(/&nbsp;|&#160;|\s/g, '')) {
+      if (depth === 0) return false
+      words = true
+    }
   }
-  return depth === 0
+  return words
 }
+
+/** Every word is crossed out: an idea kept on purpose but dropped (it fades back on the board). */
+export const isStruckOut = (html: string): boolean => isAllStyled(html, 's')
 
 /** Turns a style on or off for all the words at once. */
 export function setWholeStyle(html: string, style: TextStyle, on: boolean): string {

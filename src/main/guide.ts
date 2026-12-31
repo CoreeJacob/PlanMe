@@ -86,7 +86,7 @@ The point 0,0 is in the middle of a new tab's screen, and a laptop screen shows 
 |---|---|
 | \`id\`, \`type\` | \`type\` is one of note, text, box, section, todo, image |
 | \`x\`, \`y\`, \`w\`, \`h\` | position and size (at least 20 wide and high) |
-| \`text\` | the words, as simple HTML: only \`<b>\`, \`<i>\`, \`<u>\`, \`<div>\` (a line) and \`<br>\`; escape \`<\`, \`>\` and \`&\`. Always there: \`""\` for none (a picture usually has none) |
+| \`text\` | the words, as simple HTML: only \`<b>\`, \`<i>\`, \`<u>\`, \`<s>\` (crossed out: an idea dropped but kept on purpose; when all the words are crossed out the item fades back), \`<div>\` (a line) and \`<br>\`; escape \`<\`, \`>\` and \`&\`. Always there: \`""\` for none (a picture usually has none) |
 | \`status\` | optional: the id of one of the board's statuses |
 | \`statusAt\` | optional: when the status was set, in milliseconds since 1970 |
 | \`link\` | optional: \`{ "type": "tab", "tab": "<tab id>" }\`, \`{ "type": "item", "item": "<item id on any tab>" }\` or \`{ "type": "web", "url": "https://…" }\` |

@@ -36,6 +36,7 @@ const GROUPS: Array<{ title: string; keys: Array<[string, string]> }> = [
       ['Double-click, or ↩', 'Type in the selected item'],
       ['Esc, or ⌘↩', 'Finish typing'],
       ['⌘B  ⌘I  ⌘U', 'Bold, italic, underline'],
+      ['⇧⌘X', 'Strikethrough: cross an idea out (it fades) instead of deleting it'],
       ['Drag a dot', 'Draw an arrow (onto empty space: a new item; ⌥ for just the arrow)'],
       ['Double-click an arrow', 'Label it']
     ]

@@ -405,6 +405,7 @@ export type MenuCommand =
   | 'ungroup'
   | 'details'
   | 'detailsOnClick'
+  | 'strikethrough'
   | 'themeSystem'
   | 'themeLight'
   | 'themeDark'

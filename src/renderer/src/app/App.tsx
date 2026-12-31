@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import type { MenuCommand } from '@shared/types'
 import { flushSave, startSaving } from '@/board/saver'
 import { useBoard } from '@/board/store'
-import { bringSelectedToFront, duplicateSelected, finishEditing, groupSelected, linkSelected, selectAll, sendSelectedToBack, toggleLockOnSelected, ungroupSelected } from '@/canvas/actions'
+import { bringSelectedToFront, duplicateSelected, finishEditing, groupSelected, linkSelected, selectAll, sendSelectedToBack, toggleLockOnSelected, toggleStyleOnSelected, ungroupSelected } from '@/canvas/actions'
 import { setDetailsPane, zoomReset, zoomStep, zoomToFit, zoomToSelection } from '@/canvas/current'
 import { isTyping } from '@/lib/dom'
 import { cycleTab, goToBoards, newBoard, newTab, show } from './actions'
@@ -56,6 +56,8 @@ function runBoardCommand(command: MenuCommand): void {
       return app.setShowTags(!app.showTags)
     case 'details':
       return setDetailsPane(!app.detailsOpen, { keep: useBoard.getState().selected[0] })
+    case 'strikethrough':
+      return toggleStyleOnSelected('s')
     case 'detailsOnClick':
       app.setDetailsOnClick(!app.detailsOnClick)
       return app.toast(app.detailsOnClick ? 'Details no longer open when you click something' : 'Details now open when you click something')
@@ -115,6 +117,8 @@ export function App() {
           return useApp.getState().setTheme(command === 'themeSystem' ? 'system' : command === 'themeLight' ? 'light' : 'dark')
         }
         if (command === 'shortcuts') return useApp.getState().setShortcutsOpen(!useApp.getState().shortcutsOpen)
+        // While typing (on the board or in the Details pane), it crosses out the words picked.
+        if (command === 'strikethrough' && isTyping()) return void document.execCommand('strikeThrough')
         if (command === 'undo' || command === 'redo' || command === 'selectAll') {
           if (isTyping() || dialogOpen()) return void document.execCommand(command)
         } else if (isTyping() && command !== 'find' && command !== 'details') {

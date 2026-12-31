@@ -1121,6 +1121,7 @@ button {
 .toolbar-btn.style-b { font-weight: 700; }
 .toolbar-btn.style-i { font-style: italic; font-family: Georgia, serif; }
 .toolbar-btn.style-u { text-decoration: underline; }
+.toolbar-btn.style-s { text-decoration: line-through; }
 .toolbar-sep {
   width: 1px;
   height: 20px;
@@ -1644,8 +1645,9 @@ button {
   --status: var(--muted);
   flex-shrink: 0;
 }
-/* Finished things fade back so the work still to do stands out. */
-.item.is-finished {
+/* Finished things, and ideas crossed out (kept, but dropped), fade back so the rest stands out. */
+.item.is-finished,
+.item.is-struck {
   opacity: 0.55;
 }
 
